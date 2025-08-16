@@ -1,0 +1,1327 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta http-equiv="Cross-Origin-Opener-Policy" content="same-origin" />
+    <meta http-equiv="Cross-Origin-Embedder-Policy" content="require-corp" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>🔐 FHE Rating System</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family:
+          "Inter",
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        min-height: 100vh;
+        background: #0a0a0f;
+        color: #fff;
+        overflow-x: hidden;
+        position: relative;
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 25%, #16213e 50%, #0f3460 75%, #533483 100%);
+        background-size: 400% 400%;
+        animation: gradientShift 25s ease infinite;
+        z-index: -4;
+      }
+
+      body::after {
+        content: "";
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-image:
+          linear-gradient(90deg, rgba(255, 107, 107, 0.03) 1px, transparent 1px),
+          linear-gradient(rgba(64, 224, 208, 0.03) 1px, transparent 1px),
+          linear-gradient(45deg, rgba(255, 215, 0, 0.02) 1px, transparent 1px),
+          linear-gradient(-45deg, rgba(186, 85, 211, 0.02) 1px, transparent 1px);
+        background-size:
+          70px 70px,
+          70px 70px,
+          50px 50px,
+          50px 50px;
+        background-position:
+          0 0,
+          0 0,
+          0 0,
+          0 0;
+        animation: circuitMove 35s linear infinite;
+        z-index: -3;
+      }
+
+      @keyframes gradientShift {
+        0% {
+          background-position: 0% 50%;
+        }
+        25% {
+          background-position: 100% 50%;
+        }
+        50% {
+          background-position: 100% 100%;
+        }
+        75% {
+          background-position: 0% 100%;
+        }
+        100% {
+          background-position: 0% 50%;
+        }
+      }
+
+      @keyframes circuitMove {
+        0% {
+          background-position:
+            0 0,
+            0 0,
+            0 0,
+            0 0;
+        }
+        100% {
+          background-position:
+            70px 70px,
+            -70px -70px,
+            50px 50px,
+            -50px -50px;
+        }
+      }
+
+      .fhe-watermark {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: clamp(2rem, 8vw, 6rem);
+        font-weight: 900;
+        color: rgba(255, 107, 107, 0.05);
+        font-family: "Courier New", monospace;
+        letter-spacing: 0.5em;
+        text-transform: uppercase;
+        z-index: -2;
+        user-select: none;
+        pointer-events: none;
+        animation: watermarkPulse 12s ease-in-out infinite;
+      }
+
+      @keyframes watermarkPulse {
+        0%,
+        100% {
+          opacity: 0.05;
+          transform: translate(-50%, -50%) scale(1);
+        }
+        50% {
+          opacity: 0.1;
+          transform: translate(-50%, -50%) scale(1.08);
+        }
+      }
+
+      .circuit-nodes {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: -1;
+      }
+
+      .circuit-node {
+        position: absolute;
+        width: 5px;
+        height: 5px;
+        background: rgba(255, 107, 107, 0.4);
+        border-radius: 50%;
+        box-shadow: 0 0 15px rgba(255, 107, 107, 0.6);
+        animation: nodeGlow 5s ease-in-out infinite;
+      }
+
+      @keyframes nodeGlow {
+        0%,
+        100% {
+          opacity: 0.4;
+          transform: scale(1);
+          box-shadow: 0 0 15px rgba(255, 107, 107, 0.6);
+        }
+        50% {
+          opacity: 0.9;
+          transform: scale(1.8);
+          box-shadow: 0 0 25px rgba(255, 107, 107, 0.9);
+        }
+      }
+
+      .particles {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      .particle {
+        position: absolute;
+        width: 3px;
+        height: 3px;
+        background: rgba(64, 224, 208, 0.5);
+        border-radius: 50%;
+        animation: float 25s linear infinite;
+        box-shadow: 0 0 8px rgba(64, 224, 208, 0.7);
+      }
+
+      @keyframes float {
+        0% {
+          transform: translateY(100vh) rotate(0deg);
+          opacity: 0;
+        }
+        10% {
+          opacity: 1;
+        }
+        90% {
+          opacity: 1;
+        }
+        100% {
+          transform: translateY(-100px) rotate(360deg);
+          opacity: 0;
+        }
+      }
+
+      .container {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 2rem;
+        position: relative;
+        z-index: 10;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .header-section {
+        text-align: center;
+        margin-bottom: 3rem;
+        padding: 2rem 0;
+      }
+
+      h1 {
+        font-size: 3rem;
+        font-weight: 900;
+        margin-bottom: 1rem;
+        background: linear-gradient(135deg, #ff6b6b 0%, #ffd700 25%, #40e0d0 50%, #ba55d3 75%, #ff6b6b 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        text-shadow: 0 0 40px rgba(255, 255, 255, 0.4);
+        position: relative;
+        animation: titleGlow 6s ease-in-out infinite alternate;
+      }
+
+      @keyframes titleGlow {
+        0% {
+          filter: drop-shadow(0 0 20px rgba(255, 107, 107, 0.5));
+        }
+        100% {
+          filter: drop-shadow(0 0 40px rgba(64, 224, 208, 0.8));
+        }
+      }
+
+      .encryption-icon {
+        display: inline-block;
+        animation: rotate 10s linear infinite;
+        margin-right: 0.8rem;
+        filter: drop-shadow(0 0 15px rgba(255, 215, 0, 0.7));
+        font-size: 0.9em;
+      }
+
+      @keyframes rotate {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .main-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+        margin-bottom: 3rem;
+      }
+
+      .rating-card,
+      .controls-card {
+        background: rgba(10, 10, 15, 0.7);
+        backdrop-filter: blur(30px);
+        border: 2px solid rgba(255, 107, 107, 0.2);
+        border-radius: 24px;
+        padding: 2.5rem;
+        box-shadow:
+          0 30px 60px rgba(0, 0, 0, 0.5),
+          0 0 0 1px rgba(255, 107, 107, 0.1) inset,
+          0 2px 0 rgba(255, 107, 107, 0.2) inset;
+        position: relative;
+        overflow: hidden;
+        animation: cardFloat 8s ease-in-out infinite alternate;
+      }
+
+      .controls-card {
+        border-color: rgba(64, 224, 208, 0.2);
+        box-shadow:
+          0 30px 60px rgba(0, 0, 0, 0.5),
+          0 0 0 1px rgba(64, 224, 208, 0.1) inset,
+          0 2px 0 rgba(64, 224, 208, 0.2) inset;
+      }
+
+      @keyframes cardFloat {
+        0% {
+          transform: translateY(0px);
+        }
+        100% {
+          transform: translateY(-8px);
+        }
+      }
+
+      .rating-card::before,
+      .controls-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+        animation: shimmer 4s infinite;
+      }
+
+      @keyframes shimmer {
+        0% {
+          left: -100%;
+        }
+        50% {
+          left: -100%;
+        }
+        100% {
+          left: 100%;
+        }
+      }
+
+      .card-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 1.5rem;
+        text-align: center;
+        color: #fff;
+      }
+
+      .rating-card .card-title {
+        color: #ff6b6b;
+      }
+
+      .controls-card .card-title {
+        color: #40e0d0;
+      }
+
+      .star-rating {
+        display: flex;
+        justify-content: center;
+        gap: 0.8rem;
+        margin: 2rem 0;
+        font-size: 2.5rem;
+        cursor: pointer;
+        flex-wrap: wrap;
+      }
+
+      .star {
+        transition:
+          color 0.3s ease,
+          transform 0.3s ease,
+          filter 0.3s ease;
+        color: rgba(255, 255, 255, 0.2);
+        cursor: pointer;
+        user-select: none;
+        filter: drop-shadow(0 0 5px rgba(255, 215, 0, 0.3));
+      }
+
+      .star.selected {
+        color: #ffd700;
+        transform: scale(1.2);
+        filter: drop-shadow(0 0 15px rgba(255, 215, 0, 0.8));
+        animation: starPulse 2s ease-in-out infinite;
+      }
+
+      .star:hover {
+        color: #ffd700;
+        transform: scale(1.3);
+        filter: drop-shadow(0 0 20px rgba(255, 215, 0, 1));
+      }
+
+      @keyframes starPulse {
+        0%,
+        100% {
+          transform: scale(1.2);
+        }
+        50% {
+          transform: scale(1.35);
+        }
+      }
+
+      .star-rating.disabled .star {
+        cursor: not-allowed;
+        color: rgba(255, 255, 255, 0.1);
+        filter: none;
+      }
+
+      .star-rating.disabled .star:hover {
+        color: rgba(255, 255, 255, 0.1);
+        transform: none;
+        filter: none;
+      }
+
+      .star-rating-label {
+        display: block;
+        text-align: center;
+        margin-bottom: 1rem;
+        font-weight: 700;
+        font-size: 1rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: rgba(255, 255, 255, 0.9);
+      }
+
+      .btn {
+        width: 100%;
+        padding: 1.5rem 2rem;
+        border: none;
+        border-radius: 18px;
+        font-size: 1.1rem;
+        font-weight: 700;
+        cursor: pointer;
+        margin: 0.8rem 0;
+        position: relative;
+        overflow: hidden;
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        backdrop-filter: blur(15px);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      }
+
+      .btn-connect {
+        background: linear-gradient(135deg, #ff6b6b 0%, #ff8e8e 50%, #ffb3b3 100%);
+        color: #fff;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        font-size: 1.3rem;
+        padding: 1.8rem;
+        margin-bottom: 1.5rem;
+        animation: connectPulse 3s ease-in-out infinite;
+      }
+
+      @keyframes connectPulse {
+        0%,
+        100% {
+          box-shadow: 0 10px 30px rgba(255, 107, 107, 0.4);
+        }
+        50% {
+          box-shadow: 0 15px 45px rgba(255, 107, 107, 0.7);
+        }
+      }
+
+      .btn-connect:hover:not(:disabled) {
+        transform: translateY(-4px);
+        background: linear-gradient(135deg, #ff5252 0%, #ff7575 50%, #ff9999 100%);
+      }
+
+      .btn-submit {
+        background: linear-gradient(135deg, #ffd700 0%, #ffed4e 50%, #fff700 100%);
+        color: #1a1a2e;
+        border: 2px solid rgba(255, 215, 0, 0.4);
+      }
+
+      .btn-submit:hover:not(:disabled) {
+        transform: translateY(-3px);
+        background: linear-gradient(135deg, #ffcc02 0%, #ffe135 50%, #fff700 100%);
+        box-shadow: 0 15px 40px rgba(255, 215, 0, 0.5);
+      }
+
+      .btn-results {
+        background: linear-gradient(135deg, #40e0d0 0%, #5fede0 50%, #7fffd4 100%);
+        color: #0a0a0f;
+        border: 2px solid rgba(64, 224, 208, 0.4);
+      }
+
+      .btn-results:hover:not(:disabled) {
+        transform: translateY(-3px);
+        background: linear-gradient(135deg, #20c9b8 0%, #3fd9ca 50%, #5fe6d8 100%);
+        box-shadow: 0 15px 40px rgba(64, 224, 208, 0.5);
+      }
+
+      .btn-reset {
+        background: linear-gradient(135deg, #ff8c00 0%, #ffa500 50%, #ffb84d 100%);
+        color: #fff;
+        border: 2px solid rgba(255, 140, 0, 0.4);
+      }
+
+      .btn-reset:hover:not(:disabled) {
+        transform: translateY(-3px);
+        background: linear-gradient(135deg, #e67c00 0%, #ff9500 50%, #ffaa33 100%);
+        box-shadow: 0 15px 40px rgba(255, 140, 0, 0.5);
+      }
+
+      .btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+        transform: none !important;
+      }
+
+      .btn::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+        transition: left 0.6s;
+      }
+
+      .btn:hover:not(:disabled)::before {
+        left: 100%;
+      }
+
+      .status-result-section {
+        background: rgba(10, 10, 15, 0.8);
+        backdrop-filter: blur(35px);
+        border: 2px solid rgba(186, 85, 211, 0.3);
+        border-radius: 24px;
+        padding: 2.5rem;
+        margin-bottom: 2rem;
+        box-shadow:
+          0 25px 50px rgba(0, 0, 0, 0.5),
+          0 0 0 1px rgba(186, 85, 211, 0.15) inset;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .status-result-section::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(186, 85, 211, 0.1), transparent);
+        animation: shimmer 5s infinite;
+      }
+
+      #status {
+        padding: 1.5rem;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 2px solid rgba(255, 255, 255, 0.1);
+        font-weight: 600;
+        backdrop-filter: blur(15px);
+        min-height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+        margin-bottom: 1.5rem;
+      }
+
+      #result {
+        font-size: 1.3rem;
+        font-weight: 700;
+        text-align: center;
+        padding: 2rem;
+        border-radius: 20px;
+        background: linear-gradient(135deg, rgba(64, 224, 208, 0.1) 0%, rgba(186, 85, 211, 0.1) 100%);
+        border: 2px solid rgba(64, 224, 208, 0.3);
+        backdrop-filter: blur(15px);
+        min-height: 100px;
+        width: 100%;
+        max-width: 800px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        animation: resultGlow 4s ease-in-out infinite alternate;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      @keyframes resultGlow {
+        0% {
+          box-shadow: 0 0 30px rgba(64, 224, 208, 0.3);
+        }
+        100% {
+          box-shadow: 0 0 50px rgba(186, 85, 211, 0.6);
+        }
+      }
+
+      .loading {
+        position: relative;
+      }
+
+      .loading::after {
+        content: "";
+        position: absolute;
+        right: 1.5rem;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 24px;
+        height: 24px;
+        border: 3px solid rgba(255, 255, 255, 0.3);
+        border-top: 3px solid #fff;
+        border-radius: 50%;
+        animation: spin 1.2s linear infinite;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: translateY(-50%) rotate(0deg);
+        }
+        100% {
+          transform: translateY(-50%) rotate(360deg);
+        }
+      }
+
+      .encrypt-animation {
+        position: relative;
+        overflow: hidden;
+      }
+
+      .encrypt-animation::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 215, 0, 0.4), transparent);
+        animation: encryptScan 2.5s ease-in-out infinite;
+      }
+
+      @keyframes encryptScan {
+        0% {
+          left: -100%;
+        }
+        50% {
+          left: 100%;
+        }
+        100% {
+          left: -100%;
+        }
+      }
+
+      .matrix-rain {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        opacity: 0.15;
+        font-family: "Courier New", monospace;
+        font-size: 14px;
+        color: #ff6b6b;
+        overflow: hidden;
+      }
+
+      .matrix-column {
+        position: absolute;
+        top: -100%;
+        animation: matrixFall 12s linear infinite;
+      }
+
+      @keyframes matrixFall {
+        to {
+          top: 100%;
+        }
+      }
+
+      .success-flash {
+        animation: successFlash 0.8s ease-in-out;
+      }
+
+      @keyframes successFlash {
+        0%,
+        100% {
+          background-color: transparent;
+        }
+        50% {
+          background-color: rgba(64, 224, 208, 0.2);
+        }
+      }
+
+      @media (max-width: 768px) {
+        .container {
+          margin: 1rem;
+          padding: 1rem;
+        }
+        .main-grid {
+          grid-template-columns: 1fr;
+          gap: 1.5rem;
+        }
+        .rating-card,
+        .controls-card {
+          padding: 2rem;
+        }
+        h1 {
+          font-size: 2.2rem;
+        }
+        .star-rating {
+          font-size: 2rem;
+          gap: 0.5rem;
+        }
+        .btn {
+          font-size: 1rem;
+          padding: 1.3rem;
+        }
+        .btn-connect {
+          font-size: 1.1rem;
+          padding: 1.5rem;
+        }
+        #result {
+          font-size: 1rem;
+          padding: 1.5rem;
+          min-height: 80px;
+          max-width: 100%;
+          white-space: normal;
+          text-overflow: clip;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="fhe-watermark">ZAMA FHEVM</div>
+    <div class="circuit-nodes" id="circuitNodes"></div>
+    <div class="particles" id="particles"></div>
+
+    <div class="container">
+      <div class="header-section">
+        <h1><span class="encryption-icon">🔐</span>FHE Rating System</h1>
+        <button id="connect" class="btn btn-connect">🔗 Connect MetaMask</button>
+      </div>
+
+      <div class="main-grid">
+        <div class="rating-card">
+          <div class="matrix-rain" id="matrixRain"></div>
+          <h2 class="card-title">⭐ Rate Your Experience</h2>
+          <div class="input-group">
+            <div class="input-wrapper">
+              <label class="star-rating-label">Select Rating (1-10):</label>
+              <div id="star-rating" class="star-rating disabled">
+                <span class="star" data-value="1">⭐️</span>
+                <span class="star" data-value="2">⭐️</span>
+                <span class="star" data-value="3">⭐️</span>
+                <span class="star" data-value="4">⭐️</span>
+                <span class="star" data-value="5">⭐️</span>
+                <span class="star" data-value="6">⭐️</span>
+                <span class="star" data-value="7">⭐️</span>
+                <span class="star" data-value="8">⭐️</span>
+                <span class="star" data-value="9">⭐️</span>
+                <span class="star" data-value="10">⭐️</span>
+              </div>
+            </div>
+          </div>
+          <button id="submit" class="btn btn-submit" disabled>⚡ Submit Rating</button>
+        </div>
+
+        <div class="controls-card">
+          <h2 class="card-title">🎛️ System Controls</h2>
+          <button id="getResults" class="btn btn-results" disabled>📊 Show Results</button>
+          <button id="reset" class="btn btn-reset" disabled>🔄 Reset Ratings</button>
+        </div>
+      </div>
+
+      <div class="status-result-section">
+        <div id="status">Waiting for MetaMask connection...</div>
+        <div id="result"></div>
+      </div>
+    </div>
+
+    <script type="module" crossorigin src="https://cdn.zama.ai/relayer-sdk-js/0.1.2/relayer-sdk-js.js"></script>
+    <script type="module" crossorigin src="https://cdn.jsdelivr.net/npm/ethers@6.15.0/+esm"></script>
+    <script type="module">
+      import { BrowserProvider, Contract, getAddress } from "https://cdn.jsdelivr.net/npm/ethers@6.15.0/+esm";
+      import {
+        initSDK,
+        createInstance,
+        SepoliaConfig,
+      } from "https://cdn.zama.ai/relayer-sdk-js/0.1.2/relayer-sdk-js.js";
+
+      // Initialize visual effects
+      function createCircuitNodes() {
+        const nodesContainer = document.getElementById("circuitNodes");
+        const nodeCount = 30;
+        for (let i = 0; i < nodeCount; i++) {
+          const node = document.createElement("div");
+          node.className = "circuit-node";
+          node.style.left = Math.random() * 100 + "%";
+          node.style.top = Math.random() * 100 + "%";
+          node.style.animationDelay = Math.random() * 5 + "s";
+          node.style.animationDuration = Math.random() * 3 + 4 + "s";
+          nodesContainer.appendChild(node);
+        }
+      }
+
+      function createParticles() {
+        const particlesContainer = document.getElementById("particles");
+        const particleCount = 50;
+        for (let i = 0; i < particleCount; i++) {
+          const particle = document.createElement("div");
+          particle.className = "particle";
+          particle.style.left = Math.random() * 100 + "%";
+          particle.style.animationDelay = Math.random() * 25 + "s";
+          particle.style.animationDuration = Math.random() * 15 + 20 + "s";
+          particlesContainer.appendChild(particle);
+        }
+      }
+
+      function createMatrixRain() {
+        const matrixContainer = document.getElementById("matrixRain");
+        const chars = "01";
+        const columns = 15;
+        for (let i = 0; i < columns; i++) {
+          const column = document.createElement("div");
+          column.className = "matrix-column";
+          column.style.left = (i * 100) / columns + "%";
+          column.style.animationDelay = Math.random() * 12 + "s";
+          let text = "";
+          for (let j = 0; j < 25; j++) {
+            text += chars[Math.floor(Math.random() * chars.length)] + "<br>";
+          }
+          column.innerHTML = text;
+          matrixContainer.appendChild(column);
+        }
+      }
+
+      createCircuitNodes();
+      createParticles();
+      createMatrixRain();
+
+      const $ = (id) => document.getElementById(id);
+      const [connectBtn, submitBtn, getResultsBtn, resetBtn, starRating, status, result] = [
+        "connect",
+        "submit",
+        "getResults",
+        "reset",
+        "star-rating",
+        "status",
+        "result",
+      ].map($);
+
+      const CONTRACT_ADDRESS = "0xDf6fab946e54e0A39d25D9f7782E0B9aA7133d47"; // TODO: Update with new contract address after deployment
+      const KMS_ADDRESS = "0x1364cBBf2cDF5032C47d8226a6f6FBD2AFCDacAC";
+      const RELAYER_URL = "https://relayer.testnet.zama.cloud";
+
+      const ratingAbi = [
+        {
+          inputs: [
+            { name: "extRating", type: "bytes32" },
+            { name: "proof", type: "bytes" },
+          ],
+          name: "submitRating",
+          outputs: [],
+          stateMutability: "nonpayable",
+          type: "function",
+        },
+        {
+          inputs: [],
+          name: "getSum",
+          outputs: [{ name: "", type: "bytes32" }],
+          stateMutability: "view",
+          type: "function",
+        },
+        {
+          inputs: [],
+          name: "getCount",
+          outputs: [{ name: "", type: "bytes32" }],
+          stateMutability: "view",
+          type: "function",
+        },
+        {
+          inputs: [],
+          name: "reset",
+          outputs: [],
+          stateMutability: "nonpayable",
+          type: "function",
+        },
+        {
+          inputs: [],
+          name: "owner",
+          outputs: [{ name: "", type: "address" }],
+          stateMutability: "view",
+          type: "function",
+        },
+        {
+          anonymous: false,
+          inputs: [
+            { indexed: true, name: "user", type: "address" },
+          ],
+          name: "RatingSubmitted",
+          type: "event",
+        },
+        {
+          anonymous: false,
+          inputs: [
+            { indexed: true, name: "by", type: "address" },
+            { indexed: false, name: "timestamp", type: "uint256" },
+          ],
+          name: "Reset",
+          type: "event",
+        },
+      ];
+
+      let provider, signer, user, relayer, ratingContract;
+      let selectedRating = 0;
+
+      function toHex(u8arr) {
+        return Array.from(u8arr)
+          .map((b) => b.toString(16).padStart(2, "0"))
+          .join("");
+      }
+
+      function addLoadingAnimation(btn) {
+        btn.classList.add("loading");
+      }
+
+      function removeLoadingAnimation(btn) {
+        btn.classList.remove("loading");
+      }
+
+      function addEncryptionAnimation(element) {
+        element.classList.add("encrypt-animation");
+        setTimeout(() => element.classList.remove("encrypt-animation"), 3000);
+      }
+
+      function addSuccessFlash(element) {
+        element.classList.add("success-flash");
+        setTimeout(() => element.classList.remove("success-flash"), 800);
+      }
+
+      function updateStarRating(rating) {
+        const stars = starRating.querySelectorAll(".star");
+        stars.forEach((star, index) => {
+          if (index < rating) {
+            star.classList.add("selected");
+          } else {
+            star.classList.remove("selected");
+          }
+        });
+      }
+
+      starRating.querySelectorAll(".star").forEach((star, index) => {
+        star.addEventListener("click", () => {
+          if (starRating.classList.contains("disabled")) return;
+          selectedRating = parseInt(star.getAttribute("data-value"));
+          updateStarRating(selectedRating);
+          console.log(`Selected rating: ${selectedRating}`);
+        });
+
+        star.addEventListener("mouseenter", () => {
+          if (starRating.classList.contains("disabled")) return;
+          const hoverRating = parseInt(star.getAttribute("data-value"));
+          const stars = starRating.querySelectorAll(".star");
+          stars.forEach((s, i) => {
+            if (i < hoverRating) {
+              s.style.color = "#ffd700";
+              s.style.transform = "scale(1.3)";
+              s.style.filter = "drop-shadow(0 0 20px rgba(255, 215, 0, 1))";
+            } else {
+              s.style.color = "rgba(255, 255, 255, 0.2)";
+              s.style.transform = "scale(1)";
+              s.style.filter = "drop-shadow(0 0 5px rgba(255, 215, 0, 0.3))";
+            }
+          });
+        });
+
+        star.addEventListener("mouseleave", () => {
+          if (starRating.classList.contains("disabled")) return;
+          updateStarRating(selectedRating);
+          const stars = starRating.querySelectorAll(".star");
+          stars.forEach((s) => {
+            s.style.color = "";
+            s.style.transform = "";
+            s.style.filter = "";
+          });
+        });
+      });
+
+      async function connectMetaMask() {
+        addLoadingAnimation(connectBtn);
+        console.log("Checking window.ethereum...");
+        console.log("typeof ethereum: " + typeof window.ethereum);
+        console.log("window.ethereum: " + (window.ethereum ? "available" : "null"));
+        console.log("window.ethereum.isMetaMask: " + (window.ethereum?.isMetaMask || "unknown"));
+        console.log("eth_chainId: " + (await window.ethereum.request({ method: "eth_chainId" })));
+        if (!window.ethereum || typeof window.ethereum.request !== "function") {
+          status.textContent = "❌ MetaMask is not installed or does not support EIP-1193";
+          console.log("MetaMask not found or does not support EIP-1193");
+          removeLoadingAnimation(connectBtn);
+          return false;
+        }
+
+        try {
+          console.log("Creating BrowserProvider...");
+          provider = new BrowserProvider(window.ethereum);
+          console.log("provider object: " + (provider ? "BrowserProvider instance" : "null"));
+          if (!provider || typeof provider.send !== "function") {
+            throw new Error("Invalid provider: does not support EIP-1193");
+          }
+
+          try {
+            await window.ethereum.request({
+              method: "wallet_switchEthereumChain",
+              params: [{ chainId: "0xaa36a7" }],
+            });
+          } catch (switchError) {
+            if (switchError.code === 4902) {
+              await window.ethereum.request({
+                method: "wallet_addEthereumChain",
+                params: [
+                  {
+                    chainId: "0xaa36a7",
+                    chainName: "Sepolia Test Network",
+                    rpcUrls: ["https://rpc.sepolia.org"],
+                    nativeCurrency: { name: "Sepolia ETH", symbol: "ETH", decimals: 18 },
+                    blockExplorerUrls: ["https://sepolia.etherscan.io"],
+                  },
+                ],
+              });
+            } else {
+              throw switchError;
+            }
+          }
+
+          await provider.send("eth_requestAccounts", []);
+          signer = await provider.getSigner();
+          user = await signer.getAddress();
+          const network = await provider.getNetwork();
+          if (network.chainId !== BigInt(11155111)) {
+            status.textContent = "❌ Please switch to Sepolia network";
+            console.log(`Incorrect network: ${network.chainId}. Sepolia (11155111) required`);
+            removeLoadingAnimation(connectBtn);
+            return false;
+          }
+          status.textContent = `✅ Connected: ${user.slice(0, 6)}...${user.slice(-4)}`;
+          console.log(`Connected account: ${user}`);
+          connectBtn.textContent = `🔗 Connected: ${user.slice(0, 6)}...${user.slice(-4)}`;
+          connectBtn.disabled = true;
+          starRating.classList.remove("disabled");
+          submitBtn.disabled = false;
+          getResultsBtn.disabled = false;
+          resetBtn.disabled = false;
+
+          addSuccessFlash(status);
+
+          console.log("Initializing Relayer SDK...");
+          await initSDK();
+          console.log("Relayer SDK initialized");
+
+          const { generateKeypair } = await import("https://cdn.zama.ai/relayer-sdk-js/0.1.2/relayer-sdk-js.js");
+          const keypair = await generateKeypair();
+          console.log("Keys generated: publicKey=" + keypair.publicKey.toString("hex").slice(0, 10) + "...");
+
+          console.log("Checking window.ethereum before relayer...");
+          console.log("window.ethereum: " + (window.ethereum ? "available" : "null"));
+          if (!window.ethereum || typeof window.ethereum.request !== "function") {
+            throw new Error("window.ethereum is not available before creating relayer");
+          }
+          const relayerConfig = {
+            ...SepoliaConfig,
+            network: window.ethereum,
+            relayerUrl: RELAYER_URL,
+            user: {
+              publicKey: "0x" + keypair.publicKey.toString("hex"),
+              privateKey: "0x" + keypair.privateKey.toString("hex"),
+            },
+            debug: true,
+          };
+          console.log(
+            `Relayer config: aclContractAddress=${relayerConfig.aclContractAddress}, kmsContractAddress=${relayerConfig.kmsContractAddress}, chainId=${relayerConfig.chainId}, relayerUrl=${relayerConfig.relayerUrl}, user.publicKey=${relayerConfig.user.publicKey.slice(0, 10)}...`,
+          );
+
+          try {
+            const code = await provider.getCode(KMS_ADDRESS);
+            if (code === "0x") {
+              throw new Error(`KMS contract not found at address: ${KMS_ADDRESS}`);
+            }
+            console.log(`KMS contract exists: ${KMS_ADDRESS}, code length: ${code.length} bytes`);
+          } catch (e) {
+            status.textContent = "❌ Error checking KMS contract";
+            console.log(`Error checking KMS contract: ${e.message}`);
+            removeLoadingAnimation(connectBtn);
+            return false;
+          }
+
+          console.log("Checking contract code at CONTRACT_ADDRESS...");
+          try {
+            const contractCode = await provider.getCode(CONTRACT_ADDRESS);
+            if (contractCode === "0x") {
+              throw new Error(`Contract not found at address: ${CONTRACT_ADDRESS}`);
+            }
+            console.log(`Contract exists: ${CONTRACT_ADDRESS}, code length: ${contractCode.length} bytes`);
+          } catch (e) {
+            status.textContent = `❌ Error checking contract: ${e.message}`;
+            console.log(`Error checking contract: ${e.message}`);
+            removeLoadingAnimation(connectBtn);
+            return false;
+          }
+
+          console.log("Creating relayer...");
+          relayer = await createInstance(relayerConfig);
+          console.log("Relayer ready ✅");
+
+          console.log("Creating contract instance...");
+          ratingContract = new Contract(CONTRACT_ADDRESS, ratingAbi, signer);
+          console.log(`Contract initialized: ${CONTRACT_ADDRESS}`);
+
+          // Subscribe to Reset event
+          ratingContract.on("Reset", (by, timestamp) => {
+            console.log(`Reset event: by=${by}, timestamp=${timestamp}`);
+            status.textContent = "✅ Ratings reset event received";
+            result.textContent = `🎉 Ratings reset by ${by} at timestamp ${timestamp}`;
+            addSuccessFlash(result);
+          });
+
+          removeLoadingAnimation(connectBtn);
+          return true;
+        } catch (e) {
+          status.textContent = "❌ MetaMask connection error: " + e.message;
+          console.log(`MetaMask connection error: ${e.message}`);
+          console.error("Connection error:", e);
+          removeLoadingAnimation(connectBtn);
+          return false;
+        }
+      }
+
+      window.addEventListener("load", () => {
+        console.log("Page loaded, attaching handler to MetaMask button");
+        connectBtn.onclick = connectMetaMask;
+      });
+
+      submitBtn.onclick = async () => {
+        if (!signer || !relayer || !ratingContract) {
+          status.textContent = "❌ Connect MetaMask first";
+          console.log("MetaMask not connected");
+          return;
+        }
+
+        if (selectedRating < 1 || selectedRating > 10) {
+          status.textContent = "❌ Please select a rating (1-10 stars)";
+          console.log(`Invalid value: selectedRating=${selectedRating}`);
+          return;
+        }
+
+        submitBtn.disabled = true;
+        getResultsBtn.disabled = true;
+        resetBtn.disabled = true;
+        result.textContent = "";
+        status.textContent = "⏳ Submitting rating...";
+
+        addLoadingAnimation(submitBtn);
+        addEncryptionAnimation(starRating);
+
+        try {
+          console.log(`Input rating=${selectedRating}`);
+          const buf = relayer.createEncryptedInput(CONTRACT_ADDRESS, user);
+          buf.add8(selectedRating);
+          const { handles, inputProof } = await buf.encrypt();
+
+          const extRating = "0x" + toHex(handles[0]);
+          const proof = "0x" + toHex(inputProof);
+
+          console.log(`extRating: ${extRating}`);
+          console.log(`proof: ${proof.slice(0, 62)}…`);
+
+          const tx = await ratingContract.submitRating(extRating, proof, { gasLimit: 3000000 });
+          console.log(`txHash: ${tx.hash}`);
+          await tx.wait();
+
+          console.log("Rating submitted successfully");
+          status.textContent = "✅ Rating submitted";
+          result.textContent = `🎉 Rating ${selectedRating} submitted (tx: ${tx.hash})`;
+          addSuccessFlash(result);
+
+          // Reset stars after submission
+          selectedRating = 0;
+          updateStarRating(0);
+        } catch (e) {
+          status.textContent = `❌ Error submitting rating: ${e.message}`;
+          console.log(`Error submitting rating: ${e.message}`);
+          console.error("Error submitting rating:", e);
+        } finally {
+          submitBtn.disabled = false;
+          getResultsBtn.disabled = false;
+          resetBtn.disabled = false;
+          removeLoadingAnimation(submitBtn);
+        }
+      };
+
+      getResultsBtn.onclick = async () => {
+        if (!signer || !relayer || !ratingContract) {
+          status.textContent = "❌ Connect MetaMask first";
+          console.log("MetaMask not connected");
+          return;
+        }
+
+        submitBtn.disabled = true;
+        getResultsBtn.disabled = true;
+        resetBtn.disabled = true;
+        result.textContent = "";
+        status.textContent = "🔓 Retrieving results...";
+
+        addLoadingAnimation(getResultsBtn);
+
+        try {
+          console.log("Retrieving sum and count...");
+          const sumEnc = await ratingContract.getSum();
+          const countEnc = await ratingContract.getCount();
+          console.log(`encSum: ${sumEnc}`);
+          console.log(`encCount: ${countEnc}`);
+
+          const { generateKeypair } = await import("https://cdn.zama.ai/relayer-sdk-js/0.1.2/relayer-sdk-js.js");
+          const keypair = await generateKeypair();
+          const pairs = [
+            { handle: sumEnc, contractAddress: CONTRACT_ADDRESS },
+            { handle: countEnc, contractAddress: CONTRACT_ADDRESS },
+          ];
+
+          const startTs = Math.floor(Date.now() / 1000).toString();
+          const days = "7";
+          const eip712 = relayer.createEIP712(keypair.publicKey, [CONTRACT_ADDRESS], startTs, days);
+
+          console.log("Creating EIP-712 signature...");
+          const sig = await signer.signTypedData(
+            eip712.domain,
+            { UserDecryptRequestVerification: eip712.types.UserDecryptRequestVerification },
+            eip712.message,
+          );
+          console.log("Signature created");
+
+          const out = await relayer.userDecrypt(
+            pairs,
+            keypair.privateKey,
+            keypair.publicKey,
+            sig.replace("0x", ""),
+            [CONTRACT_ADDRESS],
+            user,
+            startTs,
+            days,
+          );
+
+          let sum = out[sumEnc];
+          let count = out[countEnc];
+          if (typeof sum === "bigint") sum = Number(sum);
+          if (typeof count === "bigint") count = Number(count);
+
+          console.log(`decrypted sum: ${sum}`);
+          console.log(`decrypted count: ${count}`);
+          const average = count > 0 ? (sum / count).toFixed(2) : "N/A";
+          console.log(`average rating: ${average}`);
+
+          status.textContent = "✅ Results retrieved";
+          result.textContent = `🎉 Sum: ${sum}, Count: ${count}, Average: ${average}`;
+          addSuccessFlash(result);
+        } catch (e) {
+          status.textContent = `❌ Error retrieving results: ${e.message}`;
+          console.log(`Error retrieving results: ${e.message}`);
+          console.error("Error retrieving results:", e);
+        } finally {
+          submitBtn.disabled = false;
+          getResultsBtn.disabled = false;
+          resetBtn.disabled = false;
+          removeLoadingAnimation(getResultsBtn);
+        }
+      };
+
+      resetBtn.onclick = async () => {
+        if (!signer || !ratingContract) {
+          status.textContent = "❌ Connect MetaMask first";
+          console.log("MetaMask not connected");
+          return;
+        }
+
+        submitBtn.disabled = true;
+        getResultsBtn.disabled = true;
+        resetBtn.disabled = true;
+        result.textContent = "";
+        status.textContent = "🔍 Checking owner status...";
+
+        try {
+          console.log("Checking contract owner...");
+          const contractOwner = await ratingContract.owner();
+          console.log(`Contract owner: ${contractOwner}`);
+          console.log(`Current user: ${user}`);
+
+          if (contractOwner.toLowerCase() !== user.toLowerCase()) {
+            status.textContent = "❌ Only the contract owner can reset ratings";
+            console.log("User is not the contract owner");
+            return;
+          }
+
+          console.log("Checking contract code at CONTRACT_ADDRESS...");
+          const contractCode = await provider.getCode(CONTRACT_ADDRESS);
+          if (contractCode === "0x") {
+            status.textContent = `❌ Contract not found at address: ${CONTRACT_ADDRESS}`;
+            console.log(`Contract not found at address: ${CONTRACT_ADDRESS}`);
+            return;
+          }
+          console.log(`Contract exists: ${CONTRACT_ADDRESS}, code length: ${contractCode.length} bytes`);
+
+          status.textContent = "🔄 Resetting ratings...";
+          addLoadingAnimation(resetBtn);
+
+          console.log("Calling reset...");
+          const tx = await ratingContract.reset({ gasLimit: 5000000 });
+          console.log(`txHash: ${tx.hash}`);
+          await tx.wait();
+
+          console.log("Ratings reset successfully");
+          status.textContent = "✅ Ratings reset";
+          result.textContent = `🎉 All ratings have been reset (tx: ${tx.hash})`;
+          addSuccessFlash(result);
+
+          // Reset stars
+          selectedRating = 0;
+          updateStarRating(0);
+        } catch (e) {
+          let errorMessage = e.message;
+          if (e.message.includes("Not owner")) {
+            errorMessage = "Only the contract owner can reset ratings";
+          } else if (e.message.includes("transaction execution reverted")) {
+            errorMessage = "Transaction failed, possibly due to insufficient gas or FHEVM configuration";
+          } else if (e.message.includes("insufficient funds")) {
+            errorMessage = "Insufficient funds for gas";
+          }
+          status.textContent = `❌ Error resetting ratings: ${errorMessage}`;
+          console.log(`Error resetting ratings: ${e.message}`);
+          console.error("Error resetting ratings:", e);
+        } finally {
+          submitBtn.disabled = false;
+          getResultsBtn.disabled = false;
+          resetBtn.disabled = false;
+          removeLoadingAnimation(resetBtn);
+        }
+      };
+    </script>
+  </body>
+</html>
